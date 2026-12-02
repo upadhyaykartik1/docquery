@@ -107,8 +107,12 @@ def embed(texts: list[str], sleep=time.sleep) -> list[list[float]]:
             sleep(EMBED_PAUSE_S)
         batch = texts[i:i + EMBED_BATCH]
         resp = _with_retry(lambda: client().embeddings.create(model=config.EMBED_MODEL, input=batch), sleep=sleep)
-        # Sort by "index": the API spec ties each vector to its input by index, not list order.
-        vectors.extend(item.embedding for item in sorted(resp.data, key=lambda d: d.index))
+        # The API spec ties each vector to its input by "index". Gemini sometimes leaves
+        # index empty (None); then the list is already in input order, so keep it as is.
+        data = list(resp.data)
+        if all(isinstance(getattr(d, "index", None), int) for d in data):
+            data.sort(key=lambda d: d.index)
+        vectors.extend(item.embedding for item in data)
     return vectors
 
 

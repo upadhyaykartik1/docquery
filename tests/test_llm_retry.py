@@ -75,3 +75,26 @@ def test_per_day_quota_name_stops_immediately():
     with _pytest.raises(llm.RateLimited, match="Wait for the reset"):
         llm._with_retry(fn, tries=6, sleep=waits.append)
     assert waits == []
+
+
+class _Item:
+    def __init__(self, embedding, index):
+        self.embedding, self.index = embedding, index
+
+
+def _fake_client(items):
+    class Embeddings:
+        def create(self, model, input):
+            return type("Resp", (), {"data": items})()
+    return lambda: type("Client", (), {"embeddings": Embeddings()})()
+
+
+def test_embed_reorders_by_index(monkeypatch):
+    monkeypatch.setattr(llm, "client", _fake_client([_Item([2.0], 1), _Item([1.0], 0)]))
+    assert llm.embed(["a", "b"], sleep=lambda s: None) == [[1.0], [2.0]]
+
+
+def test_embed_keeps_order_when_index_missing(monkeypatch):
+    # Gemini's OpenAI-compatible API can return index=None; that used to crash sorting.
+    monkeypatch.setattr(llm, "client", _fake_client([_Item([1.0], None), _Item([2.0], None)]))
+    assert llm.embed(["a", "b"], sleep=lambda s: None) == [[1.0], [2.0]]

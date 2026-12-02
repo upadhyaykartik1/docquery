@@ -5,8 +5,7 @@ Retrieval-augmented generation (RAG) with **hybrid search** (vector + keyword, f
 Reciprocal Rank Fusion), an **evaluation harness** that measures every change, and a
 Postgres-backed **answer cache**.
 
-**Live demo:** https://YOUR-PROJECT.vercel.app · **API docs:** https://YOUR-PROJECT.vercel.app/docs
-
+**Live demo:** https://docquery-eight.vercel.app · **API docs:** https://docquery-eight.vercel.app/docs
 ```
 Upload:  PDF ─> pypdf text ─> sentence chunks ─> Gemini embeddings ─> Postgres (pgvector + full-text index)
 

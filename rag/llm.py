@@ -107,7 +107,8 @@ def embed(texts: list[str], sleep=time.sleep) -> list[list[float]]:
             sleep(EMBED_PAUSE_S)
         batch = texts[i:i + EMBED_BATCH]
         resp = _with_retry(lambda: client().embeddings.create(model=config.EMBED_MODEL, input=batch), sleep=sleep)
-        vectors.extend(item.embedding for item in resp.data)
+        # Sort by "index": the API spec ties each vector to its input by index, not list order.
+        vectors.extend(item.embedding for item in sorted(resp.data, key=lambda d: d.index))
     return vectors
 
 

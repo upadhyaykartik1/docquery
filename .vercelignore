@@ -1,0 +1,5 @@
+tests/
+eval/
+.github/
+docker-compose.yml
+requirements-dev.txt

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.vercel/
+eval/pdfs/
+eval/questions.jsonl
+.pytest_cache/
+*.db

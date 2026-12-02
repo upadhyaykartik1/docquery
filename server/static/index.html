@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DocQuery — AI PDF Workspace</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --bg-glow: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.16), transparent 42%),
+                 radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.12), transparent 38%);
+      --surface: #121928;
+      --surface-2: #182235;
+      --surface-hover: #1e2a42;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.14);
+      --warn: #f59e0b;
+      --err: #f43f5e;
+      --err-soft: rgba(244, 63, 94, 0.14);
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-glow: radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.10), transparent 42%),
+                 radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.09), transparent 38%);
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #4f46e5;
+      --accent-2: #0284c7;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.10);
+      --err: #e11d48;
+      --err-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      background-image: var(--bg-glow);
+      background-attachment: fixed;
+      line-height: 1.5;
+    }
+
+    a { color: var(--accent-2); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 20px 26px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      color: #fff; font-weight: 800; font-size: 16px;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .pill strong { color: var(--text); font-weight: 600; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+    .icon-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+
+    /* Main grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 16px;
+      flex: 1;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      margin: 0; font-size: 13.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);
+    }
+    .badge {
+      font-size: 11.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent-2);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 18px 14px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--surface-2);
+      transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-icon { font-size: 24px; line-height: 1; margin-bottom: 6px; }
+    .dropzone-title { font-size: 13.5px; font-weight: 600; }
+    .dropzone-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .file-picked {
+      margin-top: 10px; padding: 8px 10px;
+      border-radius: 9px; background: var(--surface-2); border: 1px solid var(--border);
+      font-size: 12.5px; display: none; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .file-picked.show { display: flex; }
+
+    input[type=text], input[type=password], select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 10px;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover:not(:disabled) { opacity: 0.94; }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+
+    .status-line {
+      margin-top: 9px; font-size: 12.5px; color: var(--muted); min-height: 1.2em;
+    }
+    .status-line.error { color: var(--err); }
+    .status-line.ok { color: var(--ok); }
+
+    /* Document list */
+    .doc-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .doc-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s;
+    }
+    .doc-item:hover { border-color: var(--border-strong); }
+    .doc-name {
+      font-size: 13.5px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 215px;
+    }
+    .doc-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .btn-del {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      border-radius: 8px; padding: 4px 8px; font-size: 12px; cursor: pointer;
+    }
+    .btn-del:hover { color: var(--err); background: var(--err-soft); border-color: rgba(244,63,94,0.25); }
+
+    /* Stats */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px; text-align: center;
+    }
+    .stat-val { font-size: 17px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .bar-track {
+      height: 7px; border-radius: 999px; background: var(--surface-2);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.35s ease;
+    }
+
+    /* Chat stage */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 620px;
+      max-height: calc(100vh - 125px);
+      overflow: hidden;
+    }
+
+    .stage-head {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+
+    .thread {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .empty-hero {
+      margin: auto;
+      text-align: center;
+      max-width: 520px;
+      padding: 20px 10px;
+    }
+    .empty-hero h2 { margin: 0 0 6px; font-size: 20px; }
+    .empty-hero p { margin: 0 0 16px; font-size: 14px; color: var(--muted); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Turn cards */
+    .msg-q {
+      align-self: flex-end;
+      max-width: 82%;
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 14px 14px 4px 14px;
+      font-size: 14.5px;
+      box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25);
+    }
+
+    .msg-a {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .answer-body { font-size: 14.5px; line-height: 1.65; }
+    .answer-body p { margin: 0 0 8px; }
+    .answer-body p:last-child { margin-bottom: 0; }
+    .answer-body ul { margin: 6px 0; padding-left: 20px; }
+    .answer-body code {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 5px; padding: 1px 5px; font-size: 0.9em;
+    }
+
+    .cite-pill {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent-2);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 6px;
+      padding: 0 6px;
+      margin: 0 2px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cite-pill:hover { filter: brightness(1.15); }
+
+    .msg-meta {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+    }
+    .cache-tag {
+      background: var(--ok-soft); color: var(--ok);
+      padding: 2px 8px; border-radius: 999px; font-weight: 600;
+    }
+
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    .src-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 12.5px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .src-card.highlight {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+    }
+    .src-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      margin-bottom: 5px; font-weight: 600;
+    }
+    .src-text { color: var(--muted); font-size: 12px; line-height: 1.48; }
+    .src-toggle {
+      margin-top: 5px; background: none; border: 0; padding: 0;
+      color: var(--accent-2); font-size: 11.5px; cursor: pointer; font-weight: 600;
+    }
+
+    /* Composer */
+    .composer {
+      padding: 13px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .composer-row { display: flex; gap: 10px; align-items: center; }
+    .composer-row input { flex: 1; }
+    .composer-row .btn-primary { width: auto; margin-top: 0; padding: 10px 20px; white-space: nowrap; }
+
+    .controls-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .seg {
+      display: inline-flex; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 9px; padding: 2px;
+    }
+    .seg button {
+      background: transparent; color: var(--muted); border: 0;
+      border-radius: 7px; padding: 4px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: var(--accent); color: #fff; }
+
+    .spinner {
+      width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.35);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: var(--surface); color: var(--text);
+      border: 1px solid var(--border-strong); border-radius: 11px;
+      padding: 10px 14px; font-size: 13px; box-shadow: var(--shadow);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">DQ</div>
+      <div>
+        <h1>DocQuery</h1>
+        <p>Hybrid RAG over PDFs with exact page citations</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill" id="storagePill"><span class="dot"></span> <strong>Connecting…</strong></span>
+      <span class="pill" id="modelPill">Model: <strong>—</strong></span>
+      <a class="icon-btn" href="/docs" target="_blank" rel="noreferrer">API Docs ↗</a>
+      <button class="icon-btn" id="themeBtn" type="button">☀ Light</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">1. Upload PDF</h2>
+          <span class="badge" id="maxSizeBadge">Max 4 MB</span>
+        </div>
+
+        <input type="file" id="file" accept="application/pdf" hidden>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-title">Drop a PDF here or click to browse</div>
+          <div class="dropzone-sub">Text-based PDFs · chunked &amp; embedded automatically</div>
+        </div>
+
+        <div class="file-picked" id="filePicked">
+          <span id="fileName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <span id="fileSize" style="color:var(--muted);flex-shrink:0;"></span>
+        </div>
+
+        <div id="tokenWrap" style="margin-top:10px;display:none;">
+          <input type="password" id="token" placeholder="Upload key (required by owner)">
+        </div>
+
+        <button class="btn-primary" id="uploadBtn" type="button">Upload &amp; Index</button>
+        <div class="status-line" id="uploadStatus"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Indexed Documents</h2>
+          <span class="badge" id="docCount">0</span>
+        </div>
+        <ul class="doc-list" id="docs"></ul>
+        <div id="docsEmpty" style="font-size:12.5px;color:var(--muted);">No documents indexed yet. Upload a PDF above to get started.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Answer Cache</h2>
+          <button class="icon-btn" id="clearCacheBtn" type="button" style="padding:3px 9px;font-size:11.5px;">Clear</button>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val" id="statEntries">0</div><div class="stat-lbl">Cached</div></div>
+          <div class="stat-box"><div class="stat-val" id="statHits">0</div><div class="stat-lbl">Hits</div></div>
+          <div class="stat-box"><div class="stat-val" id="statRate">0%</div><div class="stat-lbl">Hit Rate</div></div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="hitBar"></div></div>
+      </section>
+    </aside>
+
+    <main class="stage">
+      <div class="stage-head">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <h2 class="card-title" style="margin:0;">2. Ask Your Documents</h2>
+        </div>
+        <button class="icon-btn" id="clearChatBtn" type="button">Clear Conversation</button>
+      </div>
+
+      <div class="thread" id="thread">
+        <div class="empty-hero" id="emptyHero">
+          <h2>Ask anything about your PDFs</h2>
+          <p>Hybrid search combines semantic embeddings with keyword ranking via Reciprocal Rank Fusion, citing exact pages.</p>
+          <div class="chips">
+            <button class="chip" type="button">Summarize the main points of the document</button>
+            <button class="chip" type="button">What key metrics, numbers, or results are mentioned?</button>
+            <button class="chip" type="button">What methodology or architecture is described?</button>
+            <button class="chip" type="button">What limitations or future work are noted?</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <div class="composer-row">
+          <input type="text" id="question" placeholder="Ask a question about your uploaded PDFs…" maxlength="500">
+          <button class="btn-primary" id="askBtn" type="button">Ask</button>
+        </div>
+        <div class="controls-row">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span>Search:</span>
+            <div class="seg" id="modeSeg">
+              <button type="button" data-mode="hybrid" class="active">Hybrid (Vector + Keyword)</button>
+              <button type="button" data-mode="vector">Vector Only</button>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;">
+            <span>Top-K passages:</span>
+            <select id="topK" style="width:auto;padding:4px 8px;font-size:12.5px;">
+              <option value="3">3</option>
+              <option value="5" selected>5</option>
+              <option value="8">8</option>
+              <option value="10">10</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const emptyHero = $("emptyHero");
+  let selectedMode = "hybrid";
+  let maxPdfMb = 4;
+  let activeFile = null;
+  let turnCounter = 0;
+
+  // Theme toggle
+  const savedTheme = localStorage.getItem("dq_theme") || "dark";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  $("themeBtn").textContent = savedTheme === "dark" ? "☀ Light" : "🌙 Dark";
+  $("themeBtn").onclick = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("dq_theme", next);
+    $("themeBtn").textContent = next === "dark" ? "☀ Light" : "🌙 Dark";
+  };
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatAnswerHtml(raw, turnId) {
+    let safe = escapeHtml(raw);
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+    safe = safe.replace(/\(([^()]+,\s*p\.\s*\d+)\)/g, (_, cite) =>
+      `<button type="button" class="cite-pill" data-turn="${turnId}" data-cite="${cite}">(${cite})</button>`
+    );
+    const lines = safe.split(/\n+/);
+    let html = "";
+    let inList = false;
+    for (const line of lines) {
+      const m = line.match(/^\s*[-*]\s+(.*)$/);
+      if (m) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += `<li>${m[1]}</li>`;
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        if (line.trim()) html += `<p>${line}</p>`;
+      }
+    }
+    if (inList) html += "</ul>";
+    return html || `<p>${safe}</p>`;
+  }
+
+  function setStatus(el, text, kind = "") {
+    el.textContent = text;
+    el.className = "status-line" + (kind ? " " + kind : "");
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, options);
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail = Array.isArray(body.detail) ? body.detail.map((d) => d.msg).join("; ") : body.detail;
+      throw new Error(detail || `Request failed (${res.status})`);
+    }
+    return body;
+  }
+
+  function tokenHeader() {
+    const t = $("token").value.trim();
+    return t ? { "X-Upload-Token": t } : {};
+  }
+
+  async function loadInfo() {
+    try {
+      const info = await api("/api/info");
+      maxPdfMb = info.max_pdf_mb || 4;
+      $("maxSizeBadge").textContent = `Max ${maxPdfMb} MB`;
+      const storeLabel = info.storage === "sqlite" ? "SQLite Local" : "PostgreSQL · pgvector";
+      $("storagePill").innerHTML = `<span class="dot"></span> <strong>${escapeHtml(storeLabel)}</strong>`;
+      $("modelPill").innerHTML = `Model: <strong>${escapeHtml(info.llm_model)}</strong>`;
+      $("tokenWrap").style.display = info.requires_upload_token ? "block" : "none";
+      if (info.search_mode) setMode(info.search_mode);
+      if (info.top_k) $("topK").value = String(info.top_k);
+    } catch {
+      $("storagePill").innerHTML = `<span class="dot" style="background:var(--err)"></span> <strong>Offline</strong>`;
+    }
+  }
+
+  async function loadStats() {
+    try {
+      const s = await api("/api/stats");
+      $("statEntries").textContent = s.cache_entries;
+      $("statHits").textContent = s.cache_hits;
+      const pct = Math.round((s.hit_rate || 0) * 100);
+      $("statRate").textContent = `${pct}%`;
+      $("hitBar").style.width = `${pct}%`;
+    } catch { /* ignore */ }
+  }
+
+  async function loadDocs() {
+    try {
+      const { documents } = await api("/api/documents");
+      $("docs").innerHTML = "";
+      $("docCount").textContent = String(documents.length);
+      $("docsEmpty").style.display = documents.length ? "none" : "block";
+      for (const d of documents) {
+        const li = document.createElement("li");
+        li.className = "doc-item";
+        const info = document.createElement("div");
+        info.style.minWidth = "0";
+        info.innerHTML = `<div class="doc-name" title="${escapeHtml(d.name)}">${escapeHtml(d.name)}</div>
+                          <div class="doc-meta">${d.pages} pages · ${d.chunks} chunks · ${escapeHtml(d.strategy)}</div>`;
+        const del = document.createElement("button");
+        del.className = "btn-del";
+        del.type = "button";
+        del.textContent = "Remove";
+        del.onclick = async () => {
+          try {
+            await api(`/api/documents/${d.id}`, { method: "DELETE", headers: tokenHeader() });
+            toast(`Removed ${d.name}`);
+            loadDocs();
+            loadStats();
+          } catch (e) { setStatus($("uploadStatus"), e.message, "error"); }
+        };
+        li.append(info, del);
+        $("docs").append(li);
+      }
+    } catch (e) {
+      setStatus($("uploadStatus"), "Could not load documents: " + e.message, "error");
+    }
+  }
+
+  // Drag & drop + file picker
+  function pickFile(f) {
+    if (!f) return;
+    activeFile = f;
+    $("fileName").textContent = f.name;
+    $("fileSize").textContent = `${(f.size / (1024 * 1024)).toFixed(2)} MB`;
+    $("filePicked").classList.add("show");
+    setStatus($("uploadStatus"), "");
+  }
+
+  $("dropzone").onclick = () => $("file").click();
+  $("dropzone").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") $("file").click(); };
+  $("file").onchange = () => pickFile($("file").files[0]);
+  $("dropzone").ondragover = (e) => { e.preventDefault(); $("dropzone").classList.add("dragover"); };
+  $("dropzone").ondragleave = () => $("dropzone").classList.remove("dragover");
+  $("dropzone").ondrop = (e) => {
+    e.preventDefault();
+    $("dropzone").classList.remove("dragover");
+    if (e.dataTransfer.files.length) pickFile(e.dataTransfer.files[0]);
+  };
+
+  $("uploadBtn").onclick = async () => {
+    const file = activeFile || $("file").files[0];
+    if (!file) return setStatus($("uploadStatus"), "Choose a PDF first.", "error");
+    if (file.size > maxPdfMb * 1024 * 1024) {
+      return setStatus($("uploadStatus"), `That PDF exceeds the ${maxPdfMb} MB limit.`, "error");
+    }
+    const form = new FormData();
+    form.append("file", file);
+    $("uploadBtn").disabled = true;
+    $("uploadBtn").innerHTML = `<span class="spinner"></span> Indexing…`;
+    setStatus($("uploadStatus"), "Extracting text, chunking, and generating embeddings…");
+    try {
+      const d = await api("/api/upload", { method: "POST", body: form, headers: tokenHeader() });
+      setStatus($("uploadStatus"), `Indexed ${d.name}: ${d.pages} pages → ${d.chunks} chunks in ${d.seconds}s`, "ok");
+      toast(`Indexed ${d.name}`);
+      activeFile = null;
+      $("file").value = "";
+      $("filePicked").classList.remove("show");
+      loadDocs();
+      loadStats();
+    } catch (e) {
+      setStatus($("uploadStatus"), e.message, "error");
+    } finally {
+      $("uploadBtn").disabled = false;
+      $("uploadBtn").textContent = "Upload & Index";
+    }
+  };
+
+  // Search mode segmented control
+  function setMode(mode) {
+    selectedMode = mode;
+    for (const btn of $("modeSeg").querySelectorAll("button")) {
+      btn.classList.toggle("active", btn.dataset.mode === mode);
+    }
+  }
+  $("modeSeg").onclick = (e) => {
+    const btn = e.target.closest("button[data-mode]");
+    if (btn) setMode(btn.dataset.mode);
+  };
+
+  // Starter chips
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.onclick = () => {
+      $("question").value = chip.textContent;
+      ask();
+    };
+  });
+
+  $("clearChatBtn").onclick = () => {
+    $("thread").replaceChildren(emptyHero);
+    emptyHero.style.display = "block";
+  };
+
+  $("clearCacheBtn").onclick = async () => {
+    try {
+      const res = await api("/api/cache/clear", { method: "POST", headers: tokenHeader() });
+      toast(`Cleared ${res.cleared} cached entries`);
+      loadStats();
+    } catch (e) { toast(e.message); }
+  };
+
+  async function ask() {
+    const question = $("question").value.trim();
+    if (question.length < 3) return toast("Type at least 3 characters.");
+    const k = Number($("topK").value) || 5;
+    emptyHero.style.display = "none";
+
+    const qBubble = document.createElement("div");
+    qBubble.className = "msg-q";
+    qBubble.textContent = question;
+    $("thread").append(qBubble);
+
+    const turnId = ++turnCounter;
+    const aCard = document.createElement("div");
+    aCard.className = "msg-a";
+    aCard.innerHTML = `<div style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13.5px;">
+      <span class="spinner" style="border-color:var(--border-strong);border-top-color:var(--accent);"></span>
+      Searching documents and generating cited answer…
+    </div>`;
+    $("thread").append(aCard);
+    $("thread").scrollTop = $("thread").scrollHeight;
+
+    $("question").value = "";
+    $("askBtn").disabled = true;
+
+    try {
+      const d = await api("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, k, mode: selectedMode }),
+      });
+
+      const t = d.latency_ms;
+      const timingHtml = d.cached
+        ? `<span class="cache-tag">⚡ Cache hit · ${t.total} ms</span>`
+        : `<span>Retrieval <strong>${t.retrieval} ms</strong> · LLM <strong>${t.llm} ms</strong> · Total <strong>${t.total} ms</strong></span>`;
+
+      let sourcesHtml = "";
+      if (d.sources && d.sources.length) {
+        sourcesHtml = `<div class="sources-grid">` + d.sources.map((s, idx) => {
+          const full = s.text || s.preview || "";
+          const preview = s.preview || full.slice(0, 200);
+          const hasMore = full.length > preview.length;
+          return `<div class="src-card" data-turn="${turnId}" data-source="${escapeHtml(s.source)}" data-page="${s.page}" id="src-${turnId}-${idx}">
+            <div class="src-top">
+              <span>${escapeHtml(s.source)} · p. ${s.page}</span>
+              <span class="badge">${s.score}</span>
+            </div>
+            <div class="src-text" data-short="${escapeHtml(preview)}${hasMore ? "…" : ""}" data-full="${escapeHtml(full)}">${escapeHtml(preview)}${hasMore ? "…" : ""}</div>
+            ${hasMore ? `<button type="button" class="src-toggle">Show full passage</button>` : ""}
+          </div>`;
+        }).join("") + `</div>`;
+      }
+
+      aCard.innerHTML = `
+        <div class="answer-body">${formatAnswerHtml(d.answer, turnId)}</div>
+        ${sourcesHtml}
+        <div class="msg-meta">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${timingHtml}
+            <span class="badge">${escapeHtml(d.mode)}</span>
+          </div>
+          <button type="button" class="icon-btn copy-btn" style="padding:4px 9px;font-size:11.5px;">Copy answer</button>
+        </div>`;
+
+      aCard.querySelector(".copy-btn").onclick = async () => {
+        await navigator.clipboard.writeText(d.answer);
+        toast("Copied answer to clipboard");
+      };
+
+      aCard.querySelectorAll(".src-toggle").forEach((btn) => {
+        btn.onclick = () => {
+          const txt = btn.previousElementSibling;
+          const expanded = btn.dataset.open === "1";
+          txt.textContent = expanded ? txt.dataset.short : txt.dataset.full;
+          btn.textContent = expanded ? "Show full passage" : "Collapse";
+          btn.dataset.open = expanded ? "0" : "1";
+        };
+      });
+
+      aCard.querySelectorAll(".cite-pill").forEach((pill) => {
+        pill.onclick = () => {
+          const cite = pill.dataset.cite;
+          const m = cite.match(/^(.*),\s*p\.\s*(\d+)$/);
+          if (!m) return;
+          const [, srcName, pageNum] = m;
+          const card = [...aCard.querySelectorAll(".src-card")].find(
+            (el) => el.dataset.source === srcName.trim() && el.dataset.page === pageNum
+          );
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            card.classList.add("highlight");
+            setTimeout(() => card.classList.remove("highlight"), 1400);
+          }
+        };
+      });
+
+      loadStats();
+    } catch (e) {
+      aCard.innerHTML = `<div style="color:var(--err);font-size:13.5px;">Error: ${escapeHtml(e.message)}</div>`;
+    } finally {
+      $("askBtn").disabled = false;
+      $("thread").scrollTop = $("thread").scrollHeight;
+    }
+  }
+
+  $("askBtn").onclick = ask;
+  $("question").addEventListener("keydown", (e) => { if (e.key === "Enter") ask(); });
+
+  loadInfo();
+  loadDocs();
+  loadStats();
+</script>
+</body>
+</html>

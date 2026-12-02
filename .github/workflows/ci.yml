@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - name: Compile everything
+        run: python -m compileall -q rag server scripts eval index.py
+      - name: App imports cleanly (no database or API key needed at import time)
+        run: python -c "from server.main import app; print('routes:', len(app.routes))"
+      - name: Unit tests
+        run: pytest -q

@@ -21,14 +21,32 @@ pypdf · pytest · GitHub Actions · Vercel
 
 ## Results
 
-Measured with `python -m eval.evaluate --answers` on my own test set (fill in after you run it):
+Measured with `python -m eval.evaluate` on my own test set: **45 questions over 4 PDFs (149 pages)**,
+each answer on exactly one page. Recall@5 = share of questions whose correct page is in the top 5 results.
 
-| Chunking | Search | Recall@5 | Retrieval p95 (ms) | Answer accuracy |
+| Chunking | Search | Chunks | Recall@5 | Retrieval p95 (ms) |
 | --- | --- | --- | --- | --- |
-| fixed, no overlap | vector | | | |
-| fixed, 150 overlap | vector | | | |
-| sentence | vector | | | |
-| sentence | hybrid | | | |
+| fixed_no_overlap | vector | 333 | 93% | 3217 |
+| fixed_no_overlap | hybrid | 333 | 93% | 3485 |
+| fixed (150 overlap) | vector | 359 | 89% | 3203 |
+| fixed (150 overlap) | hybrid | 359 | 89% | 3856 |
+| sentence | vector | 352 | 93% | 3209 |
+| sentence | hybrid | 352 | 93% | 3487 |
+
+**Takeaways**
+
+- Sentence chunking (the deployed default) and fixed chunks without overlap tie at 93%. A 150-character
+  overlap scored lower (89%) here: it missed two extra questions (the ethical-clearance and
+  Bhojan Mahal cuisine ones). Overlap isn't automatically better; it has to be measured.
+- Hybrid search didn't change recall on this set. The 3 questions every setting missed have answers that
+  are a rare made-up name, a citation in a reference list, or a single number on a dense page. The
+  keyword branch requires *all* question words (`websearch_to_tsquery`), so it can't rescue a question
+  like "What is the **name** of the project team?" when the page never says "name". OR-style keyword
+  matching is the next thing to try, measured with this same script.
+- Retrieval p95 (~3.2–3.9 s) was measured from my PC in India to a Neon database, opening a new
+  connection per search, so it is mostly network round-trips. Connection pooling is the obvious fix.
+- `python -m eval.diagnose` recomputes recall from the saved vectors without any API calls; it agreed
+  with these numbers.
 
 ## Project structure
 
